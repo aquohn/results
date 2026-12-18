@@ -1,0 +1,237 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\supp}{\operatorname{supp}}
+\title{From Persistent Dihedral Hiding Oracles to Coset States\\[4pt]\large A Reversible Fingerprint Database Simulation}
+\author{Author information to be supplied}
+\date{13 December 2026 --- Preliminary manuscript, version 0.1}
+\begin{document}
+\maketitle
+\begin{abstract}
+We present a proposed polynomial-time reduction from the dihedral hidden subgroup problem with coherent hiding-oracle access to the dihedral coset problem (DCP). For a fixed shift $d\in\Z_N$, a persistent uniformly random Boolean phase oracle $(-1)^{F(x-bd)}$ can be simulated, averaged over its random function, using $O(Q(\log N+\log(Q/\epsilon)))$ ordinary DCP samples for $Q$ adaptive queries and trace-distance error $\epsilon$. The construction uses two-register quantum fingerprints, each built from a DCP phase qubit and a known qubit. An occupied database slot can be compared with an incoming query, or returned to its original program state, without knowing the shift. A uniform superposition over injective slot assignments removes insertion-order information. We prove a uniform operator-norm error bound using a Gram-matrix orthogonalisation argument. Independent Boolean databases extend the simulation to multi-bit value oracles. The reduction is approximate and distributional over oracle labels, which suffices for algorithms required to solve the hiding problem on arbitrary injective labels. It does not give a polynomial-time DCP decoder, a worst-case subset-sum hardness theorem, or a same-density reduction. The manuscript is preliminary and has not undergone independent verification.
+\end{abstract}
+
+\section{Problem and result}
+Let $N\geq2$, $\omega=e^{2\pi i/N}$, and let $d\in\Z_N$ be unknown. All arithmetic on addresses and Fourier labels is modulo $N$. In the reflection case of the dihedral hidden subgroup problem (DHSP), the two functions have the form
+\[
+ f_b(x)=F(x-bd),\qquad b\in\{0,1\},
+\]
+where $F:\Z_N\to\{0,1\}^L$ is injective. The standard oracle adds $f_b(x)$ by bitwise XOR to an output register. A uniform query, with the function output discarded, yields the mixture of pure coset states
+\[
+ \rho_d=\frac1N\sum_x\ket{C_x(d)}\bra{C_x(d)},\qquad
+ \ket{C_x(d)}=\frac{\ket{x,0}+\ket{x+d,1}}{\sqrt2}.
+\]
+An additive Fourier transform and measurement of the Fourier label gives a uniform $y\in\Z_N$ together with
+\[
+ \ket{\theta_y(d)}=\frac{\ket0+\omega^{yd}\ket1}{\sqrt2}.
+\]
+The opposite Fourier convention gives $\ket{\theta_y(-d)}$. These are the ordinary DCP resources. The inverse Fourier transform reconstructs $\rho_d$ from the labelled ensemble, so the two state-access models are equivalent. The usual oracle-to-state sampling direction is immediate. The question here is whether access to a \emph{persistent} hiding function can be reduced to such independent states, without assuming that an algorithm first discards the oracle-output registers. This distinction is important in the literature on the dihedral problem \cite{regev,bcd,cs}.
+
+\begin{theorem}[Persistent Boolean oracle simulation]\label{thm:main}
+Let $F:\Z_N\to\{0,1\}$ be uniformly random, sampled once and then held fixed. Let $Q\geq1$ and $0<\epsilon<1$. Every $Q$-query quantum circuit with access to the controlled phase oracle
+\[
+ \ket{x,b,c}\longmapsto (-1)^{cF(x-bd)}\ket{x,b,c}
+\]
+can have its final accessible state, averaged over $F$, simulated to trace distance at most $\epsilon$, for each fixed $d$, from
+\[
+ O\bigl(Q(\log N+\log(Q/\epsilon))\bigr)
+\]
+independent ordinary DCP samples. The additional gate count is polynomial in $Q,\log N,\log(1/\epsilon)$, apart from the cost of the circuit being simulated. The simulation permits arbitrary entanglement, coherent control of the oracle side and control bit, and adaptive intermediate operations.
+\end{theorem}
+
+\begin{corollary}[Multi-bit oracle]\label{cor:multi}
+For independent uniform $L$-bit labels $F(x)$, the persistent XOR oracle can be simulated with trace-distance error $\epsilon$ using
+\[
+ O\bigl(QL(\log N+\log(QL/\epsilon))\bigr)
+\]
+DCP samples and polynomial additional gates.
+\end{corollary}
+
+The main ingredient is a reversible representation of the random oracle's quantum memory. Unlike a classical table of representatives, it does not retain information distinguishing two elements of the same hidden coset.
+
+\section{Purified random-function oracle}
+For a Boolean function, purify the random choice of $F$ by a uniform superposition over all $2^N$ truth tables. Apply Hadamards to this inaccessible truth-table register. Its initial state is then $\ket{\varnothing}$, and each basis state $\ket{S}$ is indexed by a subset of $\Z_N$. A controlled phase query acts as
+\begin{equation}\label{eq:toggle}
+ \ket{x,b,c}\ket{S}\longmapsto
+ \ket{x,b,c}\ket{S\triangle\{x-bd\}^{c}},
+\end{equation}
+where $\{u\}^0=\varnothing$ and $\{u\}^1=\{u\}$. This is the Fourier-record form of the random oracle, closely related to the compressed oracle method \cite{zhandryrecord}. Tracing out its memory reproduces precisely the averaged accessible output for a \emph{single fixed random function} used at every call. In particular, two identical queries cancel their records. After $j$ queries, only subsets of size at most $j$ occur, even for arbitrary quantum superpositions of inputs. It suffices to simulate \eqref{eq:toggle} on this sparse memory.
+
+\section{Two-register fingerprints}
+Write $Z_y(t)=\operatorname{diag}(1,\omega^{yt})$. For a classical Fourier label $y$, append a known plus qubit to a DCP resource and set
+\[
+ \ket{P_y(d)}=\ket{\theta_y(0)}\ket{\theta_y(-d)}.
+\]
+Define the known, query-controlled unitary
+\begin{equation}\label{eq:U}
+ U_y(x,b)=(Z_y(x)\otimes Z_y(-x))\operatorname{SWAP}^{b}.
+\end{equation}
+Then, with $u=x-bd$,
+\begin{equation}\label{eq:fingerprint}
+ U_y(x,b)\ket{P_y(d)}=\ket{F_y(u;d)}
+ :=\ket{\theta_y(u)}\ket{\theta_y(-d-u)}.
+\end{equation}
+Indeed, for $b=0$ the two arguments are $x,-d-x$; for $b=1$ they are $x-d,-x$. Thus the entire two-qubit state is identical for the two representatives of a coset. The resource can be recovered by applying $U_y(x,b)^\dagger$ to the matching fingerprint.
+
+For a bank of $m$ independent labels $\mathbf y=(y_1,\ldots,y_m)$ let $P$, $F(u)$, and $U(x,b)$ denote the corresponding tensor products. The label bank is classical and known to the simulator. No operation in \eqref{eq:U} depends on the unknown $d$.
+
+\begin{lemma}[Overlap and comparison]\label{lem:overlap}
+For $u,v\in\Z_N$, define
+\[
+ p_{\mathbf y}(v-u)=\prod_{j=1}^m\cos^2\left(\frac{\pi y_j(v-u)}N\right).
+\]
+Then $\langle F(u)|F(v)\rangle=p_{\mathbf y}(v-u)$. Let $E_{x,b}$ be the projector obtained by applying $U(x,b)^\dagger$, projecting all first qubits onto $\ket+$, and reversing $U(x,b)^\dagger$. For $u=x-bd$,
+\[
+ E_{x,b}\ket{F(u)}=\ket{F(u)},\qquad
+ \norm{E_{x,b}\ket{F(v)}}^2=p_{\mathbf y}(v-u).
+\]
+For each nonzero $\Delta$, $\mathbb E_{\mathbf y}p_{\mathbf y}(\Delta)=2^{-m}$.
+\end{lemma}
+\begin{proof}
+The overlaps of the two qubits have conjugate phase factors, giving $\cos^2(\pi y(v-u)/N)$. Under $U_y(x,b)^\dagger$, the first qubit of $F_y(v)$ is $\theta_y(v-u)$ if $b=0$ and $\theta_y(u-v)$ if $b=1$. Testing against $\ket+$ gives the claimed probability. Finally $\cos^2(\pi y\Delta/N)=(1+\cos(2\pi y\Delta/N))/2$ and character orthogonality holds for every nonzero $\Delta$, regardless of whether $N$ is prime.
+\end{proof}
+
+\begin{lemma}[Uniformly good banks]\label{lem:good}
+For $s$ independent banks of $m$ labels and any $0<\eta<1$, except with probability at most $s(N-1)2^{-m}/\eta^2$, every bank satisfies $p_{\mathbf y}(\Delta)\leq\eta^2$ for every nonzero $\Delta$.
+\end{lemma}
+\begin{proof}
+Apply Markov's inequality to Lemma~\ref{lem:overlap}, then union bound over banks and differences. The event does not depend on $d$. The simulator need not recognise it.
+\end{proof}
+
+\section{An ideal unordered database}\label{sec:database}
+We first describe a database with perfectly orthogonal occupied states. Allocate $Q$ labelled slots. Slot $i$ has an occupancy bit and its own bank of resources, with empty state $\ket{e_i}=\ket0\ket{P_i(d)}$. Let $\ket{j_i(u)}$ be mutually orthonormal occupied states in the occupancy-one sector. Assume temporarily that the known comparator and encoding operations are ideal: for query $(x,b)$ with $u=x-bd$, the comparator flips a flag exactly when an occupied slot contains $j_i(u)$, and the selected-slot encoding maps $e_i$ to $j_i(u)$ with inverse deletion. In Section~\ref{sec:error} we compare these ideal operations to the actual operations.
+
+For an injection $\iota:S\hookrightarrow[Q]$, let $\ket{\iota;S}$ be the tensor product of the occupied states for the assigned entries and the empty states elsewhere. Define the encoding
+\begin{equation}\label{eq:db}
+ \ket{D(S)}=\frac1{\sqrt{(Q)_{|S|}}}
+ \sum_{\iota:S\hookrightarrow[Q]}\ket{\iota;S},
+ \qquad (Q)_k=Q!/(Q-k)!.
+\end{equation}
+All assignment states are orthonormal, and the encodings for distinct sets are orthogonal. Thus $S\mapsto D(S)$ is an isometry. No arbitrary ordering of the unknown addresses is required. The empty database is the tensor product of the initial programs.
+
+\begin{lemma}[Coherent toggle in the ideal code]\label{lem:toggle}
+On the database subspace with $|S|<Q$, there is a reversible circuit using $O(Q)$ ideal slot comparisons, one selected-slot encoding or its inverse, and polynomially many known gates which implements
+\[
+ \ket{x,b}\ket{D(S)}\ket{0_{\rm work}}\mapsto
+ \ket{x,b}\ket{D(S\triangle\{x-bd\})}\ket{0_{\rm work}}.
+\]
+The operation is coherent in the query and database registers. It can also be controlled by a query bit.
+\end{lemma}
+\begin{proof}
+Use a bit $a$ to record whether the queried entry $u=x-bd$ is present, and a register $j$ for a selected slot. Scanning the occupancy bits and the comparators gives $a$ and, if present, the unique matching index $j$. Compute these outputs reversibly and uncompute the scratch flags before modifying the slots. If $a=0$, the index register is initially zero; apply a unitary $W_E$ that prepares the uniform superposition of the nonempty set $E$ of empty slot indices from zero. It is controlled by the occupancy pattern. On impossible patterns (e.g., no empty slots for an insertion), define the preparation to be any unitary. If $a=1$, leave the matching index unchanged.
+
+Controlled on $j$, insert the entry (if $a=0$) or delete it (if $a=1$) using the encoding or its inverse and updating occupancy. In the insertion branch, each old assignment of $k$ entries has $Q-k$ choices, and each new assignment occurs exactly once. The resulting joint state is
+\[
+ \frac1{\sqrt{(Q)_{k+1}}}
+ \sum_{\iota':S\cup\{u\}\hookrightarrow[Q]}
+ \ket{\iota';S\cup\{u\}}\ket{\iota'(u)}.
+\]
+The index is erased by recomputing the unique matching slot of the new database into $j$ by XOR, and uncomputing the scratch. This is possible without measuring the slots.
+
+In the deletion branch, each assignment of $S\setminus\{u\}$ has exactly $Q-k+1$ extensions to an assignment of $S$. The index of the removed entry is therefore in the uniform superposition of the empty slots of the \emph{new} database. Controlled on that occupancy pattern, apply $W_E^\dagger$ to reset $j$ to zero. Since $(Q)_k=(Q)_{k-1}(Q-k+1)$, the remaining state is exactly $D(S\setminus\{u\})$.
+
+Finally compute membership in the new database, XOR its complement into $a$, and uncompute the scratch. Since membership has toggled, $a$ is reset to zero. All work registers are clean. These identities are linear on the entire encoded subspace; no intermediate observation of an assignment or query address is needed. Each scan takes $O(Q)$ comparisons, and there are a constant number of scans.
+\end{proof}
+
+The uniform preparation $W_E$ does not require enumerating the assignments in \eqref{eq:db}. Count the empty slots reversibly, prepare a uniform integer in $\{0,\ldots,|E|-1\}$, map its rank to the corresponding empty index, and uncompute the rank by the inverse map. The uniform integer preparation can use a binary tree of rotations with subtree cardinalities, computed from the count. Its inverse is the exact inverse of the chosen circuit. Approximation to any inverse-polynomial or exponentially small tolerance requires only polynomial overhead in $Q$ and the logarithm of inverse tolerance.
+
+\section{Actual operations and uniform error control}\label{sec:error}
+The physical occupied states are not quite orthogonal. To avoid an invalid basiswise error estimate on large superpositions, we construct an ideal comparison isometry in operator norm. This is only an analytical device, never an operation of the simulator.
+
+Fix good label banks from Lemma~\ref{lem:good}. For a slot let $A:\mathbb C^N\to\mathcal H$ have columns $F(u)$, and let $G=A^\dagger A$. Put $\delta=(N-1)\eta^2$. Then
+\[
+ \norm{G-I}\leq\delta,
+\]
+by the row-sum bound for Hermitian matrices. If $\delta\leq1/2$, set $J=AG^{-1/2}$. It is an isometry and
+\begin{equation}\label{eq:polar}
+ \norm{A-J}=\norm{G^{1/2}-I}\leq\delta.
+\end{equation}
+Use $\ket{j_i(u)}=\ket1 J_i\ket u$ for the ideal occupied states of slot $i$. Empty states are identical in the actual and ideal descriptions.
+
+\begin{lemma}[Comparator error on the whole code]\label{lem:compare}
+For every $(x,b)$ and $u=x-bd$, let $E=E_{x,b}$ and $D_u=\ket u\bra u$. Then
+\[
+ \norm{EJ-JD_u}\leq \sqrt N\,\eta+2\delta=:h.
+\]
+The actual coherent comparison gate differs from an ideal comparison by at most $2h$ in operator norm on the slot code, including arbitrary ancillary entanglement and a superposed query.
+\end{lemma}
+\begin{proof}
+The columns of $EA-AD_u$ have norm at most $\eta$, with the $u$ column zero. Its operator norm is at most its Frobenius norm, hence at most $\sqrt N\eta$. Replacing both instances of $A$ by $J$ costs at most $2\delta$ by \eqref{eq:polar}. On the occupied code the ideal comparison has projector $JD_uJ^\dagger$, extended by zero on the rest of the space. The actual comparison controlled on occupancy is the unitary $I+(E\otimes(X-I))$ on the bank and flag when occupied, and identity otherwise. This is implemented by reversing $U$, checking the known plus states into a flag, and restoring $U$. The difference of the two unitaries on the code is bounded by $\norm{X-I}h=2h$. Controlled queries are direct sums of the same bound; tensoring by arbitrary other registers leaves the bound unchanged.
+\end{proof}
+
+\begin{lemma}[Insertion/deletion error]\label{lem:ins}
+The physical selected-slot insertion differs in norm by at most $\delta$ from the ideal insertion on empty slots. Physical deletion differs by at most $\delta$ from ideal deletion on the matching occupied code. These bounds hold on the respective controlled superpositions of valid slots.
+\end{lemma}
+\begin{proof}
+Physical insertion maps $e_i$ to $\ket1 A_i\ket u$, whereas ideal insertion maps it to $\ket1 J_i\ket u$. Their difference has norm at most $\delta$ by \eqref{eq:polar}. Physical deletion is its inverse, giving the same bound on $\ket1 J_i\ket u$. For each query, ideal encoding can be extended to a full unitary taking $e_i$ to $j_i(u)$; no efficient implementation of that ideal extension is assumed. The required bounds are only on the valid insertion and deletion subspaces. Controls on query, branch and slot index are orthogonal, so the maximal bound applies to their superposition.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Run the circuit of Lemma~\ref{lem:toggle} using the physical comparison and encoding operations. The ideal comparison and encoding extensions define a reference sequence of unitaries on the same physical Hilbert space. Its states remain in the tensor product of the slot codes throughout, with clean scratch at query boundaries. In particular, every ideal intermediate insertion or deletion acts on the valid subspace of Lemma~\ref{lem:ins}. All comparisons are bounded by Lemma~\ref{lem:compare} even when scratch registers are entangled. Each known unitary, including occupancy-dependent preparation, acts identically in both sequences. At query boundaries the ideal sequence is the isometric image of the true Fourier-record process \eqref{eq:toggle}.
+
+For clarity, if $V_r$ and $\widetilde V_r$ denote corresponding ideal and actual elementary unitaries and $\ket{\psi_r}$ is the ideal state before step $r$, the telescoping bound is
+\[
+ \norm{\ket{\widetilde\psi_{\rm out}}-\ket{\psi_{\rm out}}}
+ \leq\sum_r\norm{(\widetilde V_r-V_r)\ket{\psi_r}}.
+\]
+This bound evaluates each local error only on the ideal state, not on the potentially leaked actual state. Thus no assumption that the actual computation remains within the code is necessary. Purify any adaptive operations, and include controls and workspace in this argument. The query count is padded to $Q$ with inactive calls if needed. The pre-query support has size at most $Q-1$; the final database may have size $Q$.
+
+For example, a straightforward implementation of each scan uses at most $2Q$ comparator gates (compute and uncompute flags). There are at most three such scans per toggle, so over $Q$ calls there are at most $6Q^2$ comparisons, and at most $Q$ selected-slot updates. Hence on good banks the total Euclidean error, ignoring gate synthesis, is at most $12Q^2 h+Q\delta$. Choose
+\[
+ \eta=\frac{\epsilon}{1000(Q+1)^2\sqrt N},\qquad
+ m=\left\lceil\log_2\frac{4QN}{\epsilon\eta^2}\right\rceil.
+\]
+Then $\delta<1/2$, the bad-bank probability is at most $\epsilon/4$, and the good-bank hybrid error is less than $\epsilon/4$. Allow an additional $\epsilon/4$ for finite-precision synthesis of all known operations. The Euclidean bound upper bounds trace distance for pure states, and partial trace does not increase trace distance. Averaging over label banks adds at most their bad probability. This proves the asserted trace-distance error, with $Qm=O(Q(\log N+\log(Q/\epsilon)))$ DCP states.
+
+All comparisons use known phase rotations, controlled swaps, and reversible tests of known plus qubits. Slot selection, occupancy handling, and uniform empty-slot preparation use polynomial gates. The known rotations $\omega^{yx}$ can be synthesized with polynomial complexity in $\log N$ and the required precision. Thus the entire physical simulation is efficient. The ideal isometries $J_i$ and ideal database states are used solely in the error proof.
+\end{proof}
+
+\section{Value oracles and injective labels}
+\begin{proof}[Proof of Corollary~\ref{cor:multi}]
+Hadamard-transform the $L$-bit output register. The oracle phase is
+\[(-1)^{\sum_j \ell_j F_j(x-bd)},\]
+where $\ell_j$ is the corresponding Fourier-mask bit. The $L$ Boolean functions $F_j$ are mutually independent. Maintain one separate database per bit and apply the controlled toggle for each bit. Allocate trace-distance error $\epsilon/L$ to each database simulation; a joint hybrid (with the other databases treated as workspace) gives error at most $\epsilon$. Transform back. The number of samples is the claimed bound. This preserves arbitrary coherent superpositions of masks and all correlations across repeat queries to a fixed function.
+\end{proof}
+
+If $F:\Z_N\to\{0,1\}^L$ has independent uniform labels, then
+\[
+ \Pr[F\text{ is not injective}]\leq \binom N2 2^{-L}.
+\]
+Thus if the oracle algorithm accepts labels of length $L=\lceil3\log_2 N\rceil$, the averaged output is within $1/(2N)$ of the averaged output for injective labels. Conditioning on injectivity is used only in the analysis. For the usual $N$-element output alphabet when $N$ is a power of two, the random-function versus random-permutation switching bound of Zhandry \cite{zhandrycollision} gives distinguishing advantage $O(Q^3/N)$ for polynomially many forward XOR queries. For fixed $d$, an algorithm with access to $F(x-bd)$ induces an algorithm on $F$ alone with the same number of calls and known address arithmetic; the switching bound therefore applies to its success probability. The large-alphabet argument alone suffices for the standard formulation in which the hiding labels may be arbitrary polynomial-length strings.
+
+\begin{corollary}[Computational equivalence in the reflection case]\label{cor:equiv}
+Under the usual forward coherent hiding-oracle model, a polynomial-time algorithm solving the dihedral reflection HSP on arbitrary injective labellings yields a polynomial-time DCP decoder. Conversely, a polynomial-time DCP decoder solves the reflection HSP. The forward reduction has polynomial sample overhead and can preserve constant success up to negligible or chosen inverse-polynomial error.
+\end{corollary}
+\begin{proof}
+Run the oracle algorithm using Corollary~\ref{cor:multi}, with independent random labels and the injectivity comparison above. Its guarantee on all injective labellings transfers to the averaged random-function model, then to the simulator. The reverse direction is ordinary coset sampling. Random-secret guarantees can be converted to guarantees for each $d$ by adding a known uniformly random shift and removing it from the answer; the corresponding phase modulation uses only known Fourier labels. For finite small moduli, exhaustive methods suffice. This corollary concerns the reflection/hidden-shift problem; general dihedral subgroups also have a rotational intersection recoverable by an Abelian HSP, after which the quotient has either trivial or reflection projection. No claim is made here for arbitrary non-dihedral HSPs.
+\end{proof}
+
+\section{Consequences and limitations}
+The reduction does not require learning the shift to implement its physical gates. It does not provide an exact simulator for each prescribed labelling. Its output is averaged over the single persistent random function. The simulation is for forward value/phase access, including inverse applications of the same XOR oracle, not access to an inverse labelling function. It requires polynomially many DCP samples, and the overhead is not density preserving. It does not by itself solve DCP or prove any NP-hardness statement.
+
+A separate preliminary manuscript in the present research project proposes a measurement-independent reduction from random modular subset sum to a coherent full-secret DCP decoder with the same modulus and sample count, with success at least the square of decoder success. If that separate result is correct, combining it with Corollary~\ref{cor:equiv} yields an average-case random modular subset-sum inverter from any polynomial-time DHSP oracle algorithm, at the enlarged sample count. This conditional consequence is not used anywhere in the proof above and is not a claim of worst-case hardness or of hardness at density one.
+
+The new ingredient relative to a standard Fourier-record oracle is the two-register fingerprint together with the reversible uniform assignment encoding. The fingerprints in different slots may have different random Fourier labels, and need not be compared directly or aligned. The slot-selection register is erased by comparing to the incoming query after insertion, and by inverse uniform preparation after deletion. This avoids a factorial postselection loss and preserves interference between histories ending in the same unordered set.
+
+\paragraph{Verification status.} The proof has been internally developed and audited; the key hybrid argument is included explicitly to account for superposition errors and leakage. No machine-checked proof or independent peer review is claimed. The manuscript does not claim exhaustive priority verification. In particular, prior work on coset-state cloning \cite{cs} and random-oracle recording \cite{zhandryrecord} should be compared carefully before a novelty claim is made.
+
+\begin{thebibliography}{9}
+\bibitem{regev} O. Regev, \emph{Quantum computation and lattice problems}, J. ACM 51(6), 899--942 (2004). \url{https://arxiv.org/abs/cs/0304005}.
+\bibitem{bcd} D. Bacon, A. M. Childs, and W. van Dam, \emph{Optimal measurements for the dihedral hidden subgroup problem}, Chicago J. Theor. Comput. Sci. (2006). \url{https://arxiv.org/abs/quant-ph/0501044}.
+\bibitem{cs} I. Chen and D. Sun, \emph{The dihedral hidden subgroup problem}, J. Math. Cryptol. (2024). \url{https://arxiv.org/abs/2106.09907}.
+\bibitem{zhandryrecord} M. Zhandry, \emph{How to record quantum queries, and applications to quantum indifferentiability}, CRYPTO 2019, 239--268. \url{https://eprint.iacr.org/2018/276}.
+\bibitem{zhandrycollision} M. Zhandry, \emph{A note on the quantum collision and set equality problems}, Quantum Inf. Comput. 15(7--8), 557--567 (2015). \url{https://arxiv.org/abs/1312.1027}.
+\end{thebibliography}
+\end{document}
